@@ -67,13 +67,13 @@ bar() {
   printf -v R '%s \033[38;5;%s;48;5;%sm%s\033[0m %s' "$l" "$fg" "$BAR_TRACK" "$out" "$n"
 }
 
-# 模型：Opus 绿、Fable 橙、Sonnet 蓝、Haiku 淡紫红，其它灰
+# 模型：Opus 绿、Fable 橙、Sonnet 淡紫蓝、Haiku 淡紫红，其它灰
 if [ -n "$m" ]; then
   shopt -s nocasematch
   case "$m $mid" in
     *opus*)   mc=108 ;;
     *fable*)  mc=173 ;;
-    *sonnet*) mc=110 ;;
+    *sonnet*) mc=147 ;;
     *haiku*)  mc=182 ;;
     *)        mc=250 ;;
   esac
@@ -201,7 +201,7 @@ until_reset() {
 
 bar ctx "$p" 73; add "$R"
 bar 5h "$f" 179; x=$R; until_reset "$fr" m; add "$x$R"
-bar 7d "$w" 111; x=$R; until_reset "$wr" h; add "$x$R"
+bar 7d "$w" 61; x=$R; until_reset "$wr" h; add "$x$R"
 
 [ -n "$acct" ] && { col 245 "$acct"; add "$R"; }
 
