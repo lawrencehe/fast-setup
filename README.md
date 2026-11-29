@@ -167,9 +167,17 @@ details need `sudo`.
 ### Claude Code status line
 
 `statusline` is a status line for [Claude Code](https://claude.ai). It needs
-`bash`, `jq` and `git`. The installer also sets `statusLine` in
+`bash`, `jq` and `git`. Install or update it with one command (no root, Linux
+or macOS):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/lawrencehe/fast-setup/main/install.sh | bash -s -- statusline
+```
+
+This copies the script to `~/.claude/statusline.sh` and sets `statusLine` in
 `~/.claude/settings.json`, unless another status line is already configured
-there (then it leaves the setting alone and warns).
+there (then it leaves the setting alone and warns). Re-run the same command to
+pick up later changes.
 
 Start a new Claude Code session and it shows one line:
 
