@@ -201,7 +201,7 @@ Fable 5.2 · my-project:main*↑1 · ctx █▌          12% · 5h ▍          
   time has passed shows as 0%.
 - **↻** — time until that limit resets, rounded down: 5h shows minutes
   (`↻4h52m`, `↻3h08m`, `↻39m`, `↻00m`), 7d shows whole hours (`↻6d23h`,
-  `↻20h`, `↻0h`). `↻--` means the window has already reset and the next one
+  `↻20h`, `↻1h`), then minutes in the last hour (`↻59m`, `↻00m`). `↻--` means the window has already reset and the next one
   starts with your next message, so its reset time is not known yet; left out
   when there is no reset time at all
   The installer sets `"refreshInterval": 60` on the status line, so it re-runs
