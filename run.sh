@@ -261,6 +261,29 @@ case "$PM" in
     ;;
 esac
 
+# redis-cli (no official installer or standalone binary; use distro packages).
+# RHEL 10 / Fedora 41+ replaced redis with valkey: valkey-compat-redis provides
+# the redis-cli name there. The server is installed but not enabled/started.
+log "redis-cli"
+case "$PM" in
+  apt)
+    pm_try redis-tools || warn "redis-tools could not be installed (continuing)"
+    ;;
+  dnf|yum)
+    if rpm -q valkey-compat-redis >/dev/null 2>&1; then
+      # Already on valkey (conflicts with the redis package): keep it updated.
+      pm_try valkey valkey-compat-redis || warn "valkey could not be updated (continuing)"
+    elif pm_try redis; then
+      :
+    elif pm_try valkey; then
+      pm_try valkey-compat-redis \
+        || warn "valkey-compat-redis unavailable; use valkey-cli instead of redis-cli"
+    else
+      warn "no redis/valkey package found; redis-cli not installed"
+    fi
+    ;;
+esac
+
 # ---------------------------------------------------------------------------
 # Java (OpenJDK 21 — stay on the 21 line, latest 21.x only)
 # ---------------------------------------------------------------------------
@@ -1144,6 +1167,7 @@ run_ver aliyun aliyun version
 run_ver rclone rclone version
 run_ver mysql mysql --version
 run_ver psql psql --version
+run_ver redis-cli redis-cli --version
 run_ver nvim nvim --version
 run_ver lazygit lazygit --version
 run_ver btop btop --version

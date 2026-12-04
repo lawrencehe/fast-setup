@@ -44,7 +44,8 @@ On RHEL-family systems the script automatically enables **EPEL** (and
   `jq`, `ncurses`, `git`, `tmux`, `mosh`, `rsync`, `lsof`, `unzip`/`zip`, `xz`,
   and a build toolchain (`build-essential` or `gcc`/`gcc-c++`/`make`)
 - **zsh** — installed if missing, upgraded when an update is available, otherwise left as-is
-- **Database clients** — MySQL/MariaDB client and PostgreSQL client
+- **Database clients** — MySQL/MariaDB client, PostgreSQL client and `redis-cli`
+  (`redis-tools` on Debian/Ubuntu; `redis` on RHEL, or `valkey` + `valkey-compat-redis` where redis is no longer packaged)
 - **OpenJDK 21** — pinned to the 21 line (latest 21.x); no other major version is installed if 21 is unavailable.
   The global `java`/`javac` alternatives are left as they are; instead:
   - `/etc/mavenrc` sets `JAVA_HOME` so `mvn` always runs on 21 (override per user in `~/.mavenrc`)
