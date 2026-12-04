@@ -717,6 +717,30 @@ else
 fi
 
 # ---------------------------------------------------------------------------
+# mosh: let orphaned mosh-server processes exit after 3 days without a client
+# ---------------------------------------------------------------------------
+log "mosh-server network timeout"
+# mosh-server is started by a non-interactive ssh command, so the variable has to
+# go at the top of ~/.bashrc (Debian/Ubuntu return early there when the shell is
+# not interactive) and, for zsh, in ~/.zshenv (~/.zshrc is interactive only).
+for rc in "$HOME/.bashrc" "$HOME/.zshenv"; do
+  [[ "$rc" == "$HOME/.bashrc" || -f "$rc" || -f "$HOME/.zshrc" ]] || continue
+  if grep -qF 'MOSH_SERVER_NETWORK_TMOUT' "$rc" 2>/dev/null; then
+    ok "MOSH_SERVER_NETWORK_TMOUT already set in ${rc/#$HOME/\~}"
+    continue
+  fi
+  tmp="$(mktemp -d /tmp/fast-setup.XXXXXX)"
+  {
+    printf '# mosh-server exits after 3 days without client contact (keep at the top of this file)\n'
+    printf 'export MOSH_SERVER_NETWORK_TMOUT=259200\n\n'
+    if [[ -f "$rc" ]]; then cat "$rc"; fi
+  } > "$tmp/rc"
+  cat "$tmp/rc" > "$rc"  # keeps the file's permissions and any symlink
+  rm -rf "$tmp"
+  ok "Set MOSH_SERVER_NETWORK_TMOUT=259200 in ${rc/#$HOME/\~}"
+done
+
+# ---------------------------------------------------------------------------
 # Docker CE
 # ---------------------------------------------------------------------------
 log "Docker CE"
