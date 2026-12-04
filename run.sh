@@ -740,6 +740,24 @@ else
 fi
 
 # ---------------------------------------------------------------------------
+# mosh-server network timeout: exit after 3 days without contact from the
+# client, so abandoned sessions don't pile up as orphaned mosh-server processes.
+# /etc/environment is read by pam_env on every sshd login (also key-based and
+# non-interactive ones, which is how the mosh client starts mosh-server).
+# ---------------------------------------------------------------------------
+log "mosh-server network timeout"
+MOSH_TMOUT_LINE="MOSH_SERVER_NETWORK_TMOUT=259200"
+if grep -qx "$MOSH_TMOUT_LINE" /etc/environment 2>/dev/null; then
+  ok "$MOSH_TMOUT_LINE already set in /etc/environment"
+elif grep -q '^MOSH_SERVER_NETWORK_TMOUT=' /etc/environment 2>/dev/null; then
+  sudo sed -i "s/^MOSH_SERVER_NETWORK_TMOUT=.*/$MOSH_TMOUT_LINE/" /etc/environment
+  ok "updated $MOSH_TMOUT_LINE in /etc/environment (applies to new mosh sessions)"
+else
+  echo "$MOSH_TMOUT_LINE" | sudo tee -a /etc/environment >/dev/null
+  ok "added $MOSH_TMOUT_LINE to /etc/environment (applies to new mosh sessions)"
+fi
+
+# ---------------------------------------------------------------------------
 # Docker CE
 # ---------------------------------------------------------------------------
 log "Docker CE"

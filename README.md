@@ -104,6 +104,10 @@ Rules every step in `run.sh` follows (see `CLAUDE.md` for details):
   UDP `41641` (Tailscale direct connections) on `firewalld` or `ufw` when one of
   them is active. If your provider uses a cloud firewall, open the same ports
   there.
+- **mosh-server timeout** — `MOSH_SERVER_NETWORK_TMOUT=259200` is added to
+  `/etc/environment`, so a `mosh-server` that hears nothing from its client for
+  3 days exits instead of lingering as an orphaned process. It applies to
+  sessions started after the change.
 - **Tailscale** — installed from Tailscale's official stable repository. For
   Debian/Ubuntu derivatives whose codename is not published there, the nearest
   LTS suite is used; on RHEL-family systems the matching `centos/<major>` tree
