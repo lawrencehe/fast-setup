@@ -45,7 +45,9 @@ def meter(label, percent, reset=None, now=0):
     full, part = divmod(steps, 8)
     fill = "█" * full + (" ▏▎▍▌▋▊▉"[part] if part else "")
     number = "?" if percent is None else str(round(value))
-    bar = row(text(f"{fill:<12}", "#67E8F9"), background="#374151")
+    colors = {"ctx": "#5fafaf", "5h": "#d7af5f", "7d": "#5f5faf"}
+    color = "#d75f5f" if value >= 85 else colors[label]
+    bar = row(text(f"{fill:<12}", color), background="#3a3a3a")
     suffix = f" {number}%"
     if reset is not None:
         minutes = max(0, int(reset - now) // 60)
@@ -56,8 +58,8 @@ def meter(label, percent, reset=None, now=0):
             countdown = f"{hours // 24}d{hours % 24}h" if hours >= 24 else f"{hours}h"
         else:
             countdown = (f"{hours}h" if hours else "") + f"{mins:02d}m"
-        suffix += " ↻" + countdown
-    return row(text(label + " "), bar, text(suffix))
+        return row(text(label + " ", color), bar, text(suffix), text(" ↻" + countdown, "#8a8a8a"))
+    return row(text(label + " ", color), bar, text(suffix, color))
 
 
 def render(state):
@@ -71,9 +73,9 @@ def render(state):
     identity = row(
         text(model_name, "status-model"),
         text(" · "),
-        text(repository(cwd) if cwd else "?", "status-path"),
+        text(repository(cwd) if cwd else "?", "#5f87af"),
         text(" · "),
-        text(name, "status-thread"),
+        text(name, "#d787af"),
     )
     context = thread.get("usage", {}).get("context", {})
     limits = state.get("account", {}).get("rate_limits", [])
