@@ -154,6 +154,7 @@ in that clone.
 | --------------- | -------------------------------------------- | ------------------------------ |
 | `mosh-sessions` | [`bin/mosh-sessions`](bin/mosh-sessions)     | `~/.local/bin/mosh-sessions`   |
 | `statusline`    | [`claude/statusline.sh`](claude/statusline.sh) | `~/.claude/statusline.sh`      |
+| `codex-bars`    | [`codex/statusline.py`](codex/statusline.py) | `~/.codex/codex-bars.py` |
 
 Every script is a single self-contained file, so it can also be run once
 without installing:
@@ -168,6 +169,19 @@ Inspects mosh sessions: lists running `mosh-server` processes and their UDP
 sockets, and marks the current session. If `tcpdump` is installed, it briefly
 captures packets to detect each client's source IP. Requires `lsof`; some
 details need `sudo`.
+
+### Codex status line
+
+Run `./install.sh codex-bars` and preview it with
+`python3 ~/.codex/codex-bars.py --preview`. The installer leaves your Codex
+configuration unchanged. Merge [the example settings](codex/statusline.toml)
+into `~/.codex/config.toml`, using the absolute path to `~/.codex/codex-bars.py`.
+Restart Codex to load the provider.
+
+The footer separates fields with ` · `. It shows the model and reasoning level
+(when available), Git root folder and thread name, followed by
+context, five-hour and weekly usage bars with a dark gray background.
+Outside Git it shows the current folder. Unnamed threads show `未命名`.
 
 ### Claude Code status line
 

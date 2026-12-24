@@ -1,0 +1,9 @@
+# Merge these settings into ~/.codex/config.toml, adjusting the script path.
+[mcp_servers.codex-bars]
+command = "python3"
+args = ["-u", "/absolute/path/to/fast-setup/codex/statusline.py"]
+
+[tui]
+status_line_provider = { server = "codex-bars", tool = "statusline" }
+# Built-in fallback when using the default provider.
+status_line = ["model-with-reasoning", "project-name", "thread-name", "context-used", "five-hour-limit", "weekly-limit"]

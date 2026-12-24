@@ -18,6 +18,7 @@ FAST_SETUP_RAW="${FAST_SETUP_RAW:-https://raw.githubusercontent.com/lawrencehe/f
 SCRIPTS=(
   "mosh-sessions|bin/mosh-sessions|${HOME}/.local/bin/mosh-sessions"
   "statusline|claude/statusline.sh|${HOME}/.claude/statusline.sh"
+  "codex-bars|codex/statusline.py|${HOME}/.codex/codex-bars.py"
 )
 
 ok(){ printf '✓ %s\n' "$*"; }
