@@ -48,7 +48,8 @@ def meter(label, percent, reset=None, now=0):
     colors = {"ctx": "#5fafaf", "5h": "#d7af5f", "7d": "#5f5faf"}
     color = "#d75f5f" if value >= 85 else colors[label]
     bar = row(text(f"{fill:<12}", color), background="#3a3a3a")
-    suffix = f" {number}%"
+    gray = "#8a8a8a"
+    parts = [text(label + " ", gray), bar, text(f" {number}%", gray)]
     if reset is not None:
         minutes = max(0, int(reset - now) // 60)
         hours, mins = divmod(minutes, 60)
@@ -58,8 +59,8 @@ def meter(label, percent, reset=None, now=0):
             countdown = f"{hours // 24}d{hours % 24}h" if hours >= 24 else f"{hours}h"
         else:
             countdown = (f"{hours}h" if hours else "") + f"{mins:02d}m"
-        return row(text(label + " ", color), bar, text(suffix), text(" ↻" + countdown, "#8a8a8a"))
-    return row(text(label + " ", color), bar, text(suffix, color))
+        parts.append(text(" ↻" + countdown, gray))
+    return row(*parts)
 
 
 def render(state):

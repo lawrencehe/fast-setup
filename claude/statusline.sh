@@ -48,15 +48,17 @@ col() { local b=''; [ -n "$3" ] && b='1;'; printf -v R '\033[%s38;5;%sm%s\033[0m
 
 # 进度条：bar 名称 百分比 色号 → "名称 ████▌       38%"
 # 12 格宽，暗色背景当槽，前景色填充；最后一格用八分之一块（▏▎▍▌▋▊▉），共 96 级、每级约 1.04%
-# 每项固定一个颜色；≥85% 时进度条和数字整项变红
+# 标签和百分比固定为灰色（245 = #8a8a8a），≥85% 时只有进度条变红
 # 百分比为空（拿不到数据）时显示空槽和 "?%"
 BAR_TRACK=237   # 槽的背景色（256 色色号）
 BAR_PART=('' '▏' '▎' '▍' '▌' '▋' '▊' '▉')
 bar() {
-  local label=$1 fg=$3 pct w=12 lv full rem i out='' l n
+  local label=$1 fg=$3 pct w=12 lv full rem i out='' l
+  col 245 "$label"; l=$R
   if [ -z "$2" ]; then
     for ((i = 0; i < w; i++)); do out+=' '; done
-    printf -v R '%s \033[48;5;%sm%s\033[0m %s' "$label" "$BAR_TRACK" "$out" '?%'
+    col 245 '?%'
+    printf -v R '%s \033[48;5;%sm%s\033[0m %s' "$l" "$BAR_TRACK" "$out" "$R"
     return
   fi
   printf -v pct '%.0f' "$2" 2>/dev/null || pct=0
@@ -70,13 +72,9 @@ bar() {
     elif [ "$i" -eq "$full" ] && [ "$rem" -gt 0 ]; then out+=${BAR_PART[$rem]}
     else out+=' '; fi
   done
-  l=$label n="$pct%"
-  if [ "$pct" -ge 85 ]; then
-    fg=167
-    col 167 "$label"; l=$R
-    col 167 "$pct%"; n=$R
-  fi
-  printf -v R '%s \033[38;5;%s;48;5;%sm%s\033[0m %s' "$l" "$fg" "$BAR_TRACK" "$out" "$n"
+  [ "$pct" -ge 85 ] && fg=167
+  col 245 "$pct%"
+  printf -v R '%s \033[38;5;%s;48;5;%sm%s\033[0m %s' "$l" "$fg" "$BAR_TRACK" "$out" "$R"
 }
 
 # 模型：Opus 绿、Fable 橙、Sonnet 淡紫蓝、Haiku 淡紫红，其它灰
