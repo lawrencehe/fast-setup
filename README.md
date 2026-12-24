@@ -184,10 +184,11 @@ This copies the script to `~/.claude/statusline.sh` and sets `statusLine` in
 there (then it leaves the setting alone and warns). Re-run the same command to
 pick up later changes.
 
-Start a new Claude Code session and it shows one line:
+Start a new Claude Code session and it shows two lines:
 
 ```
-Fable 5.2 · my-project:main*↑1 · ctx █▌          12% · 5h ▍           3% ↻2h13m · 7d ██▎         19% ↻3d4h · you@example.com
+Fable 5.2 · my-project:main*↑1 · fix-login-bug · you@example.com
+ctx █▌          12% · 5h ▍           3% ↻2h13m · 7d ██▎         19% ↻3d4h
 ```
 
 - **Model**, then **repository:branch** — the name of the git repository the
@@ -196,6 +197,9 @@ Fable 5.2 · my-project:main*↑1 · ctx █▌          12% · 5h ▍          
   not yet pulled (against the local copy of the upstream branch, i.e. as of the
   last fetch/pull/push; no arrows when the branch has no upstream). Outside a
   git repository, the current directory's name is shown.
+- **Session name** — the name set with `--name` or `/rename`, otherwise the
+  AI-generated session title; left out when there is neither (e.g. a new
+  session). Cut to 30 columns with `…`.
 - **ctx** — context window usage of the current session
 - **5h / 7d** — subscription rate-limit usage. Claude Code only reports these
   when a session gets a response, so they are shared between sessions through
@@ -216,7 +220,7 @@ Fable 5.2 · my-project:main*↑1 · ctx █▌          12% · 5h ▍          
   fresh install with no cache yet, or for API-key users who have no rate
   limits), its bar is empty and shows `?%` — ctx, 5h and 7d are always shown.
 - **Account** — the logged-in email, read locally from `~/.claude.json`
-- **⚡** — Code Mode, shown last and only when `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1` is set
+- **⚡** — Code Mode, shown at the end of the first line and only when `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1` is set
 - Each bar is 12 characters wide on a dark track; the last cell uses ⅛-block
   characters (`▏▎▍▌▋▊▉`), so a bar has 96 steps of about 1%. Any non-zero usage
   shows at least one step. A bar turns red at 85% or more.

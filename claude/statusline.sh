@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Claude Code 状态栏：模型 · 仓库名:分支↑↓（非 git 仓库为目录名） · 上下文 · 5h/7d 额度（带重置倒计时） · 登录账号 · ⚡（Code Mode）
-# stdin 是 Claude Code 传来的会话 JSON，输出一行文字。颜色用 256 色里偏柔和的色号。
+# Claude Code 状态栏，两行：
+#   第一行：模型 · 仓库名:分支↑↓（非 git 仓库为目录名） · 会话名 · 登录账号 · ⚡（Code Mode）
+#   第二行：上下文 · 5h/7d 额度（带重置倒计时）
+# stdin 是 Claude Code 传来的会话 JSON，输出两行文字。颜色用 256 色里偏柔和的色号。
 # 依赖：bash、jq、git。Linux 和 macOS 都能用。
 # 安装：curl -fsSL https://raw.githubusercontent.com/lawrencehe/fast-setup/main/install.sh | bash -s -- statusline
 #   （或手动放到 ~/.claude/statusline.sh 并 chmod +x，在 ~/.claude/settings.json 里加
@@ -16,7 +18,15 @@ command -v jq >/dev/null 2>&1 || { printf 'statusline: jq missing'; exit 0; }
 # 一次 jq 读出全部字段：stdin 的会话 JSON + ~/.claude.json 里的登录账号
 # （oauthAccount 是非公开接口，以后可能变）。字段用 \x1f 分隔，空字段也能保留。
 src=(-); [ -r "$HOME/.claude.json" ] && src+=("$HOME/.claude.json")
-IFS=$'\x1f' read -r m mid d p f fr w wr acct < <(jq -nr '
+IFS=$'\x1f' read -r m mid d p f fr w wr acct sn < <(jq -nr '
+  # 会话名截断到 $n 列（中日韩文字、emoji 按 2 列算），超出的末尾加 …；顺便去掉控制字符
+  def cw: if . >= 4352 and (. < 8192 or . >= 11904) then 2 else 1 end;
+  def clip($n): (explode | map(select(. >= 32 and (. < 127 or . > 159)))) as $c
+    | if ($c | map(cw) | add // 0) <= $n then $c | implode
+      else reduce $c[] as $x ({o: [], w: 0, end: false};
+          if .end or .w + ($x | cw) > $n - 1 then .end = true
+          else .o += [$x] | .w += ($x | cw) end)
+        | (.o | implode) + "…" end;
   input as $s | (try input catch {}) as $c
   | [$s.model.display_name, $s.model.id, $s.workspace.current_dir,
      # 新会话在第一次 API 回复前 used_percentage 是 null，但 context_window 已经有了：算 0%；
@@ -24,7 +34,8 @@ IFS=$'\x1f' read -r m mid d p f fr w wr acct < <(jq -nr '
      ($s.context_window | if . == null then null else (.used_percentage // 0) end),
      $s.rate_limits.five_hour.used_percentage, $s.rate_limits.five_hour.resets_at,
      $s.rate_limits.seven_day.used_percentage, $s.rate_limits.seven_day.resets_at,
-     ($c.oauthAccount.emailAddress? // null)]
+     ($c.oauthAccount.emailAddress? // null),
+     ($s.session_name | if type == "string" then clip(30) else null end)]
   | map(if . == null then "" else tostring end) | join("\u001f")' "${src[@]}" 2>/dev/null)
 
 SEP=$' \033[2m·\033[0m '
@@ -122,6 +133,17 @@ else
   col 67 "${name:-/}"; add "$R"
 fi
 
+# 会话名：--name 或 /rename 设的名字，没有时是 AI 生成的标题；都没有（如刚开的会话）就不显示
+[ -n "$sn" ] && { col 175 "$sn"; add "$R"; }
+
+[ -n "$acct" ] && { col 245 "$acct"; add "$R"; }
+
+# Code Mode 只显示一个图标，放在第一行最后
+[ "$CLAUDE_CODE_EXPERIMENTAL_CODE_MODE" = 1 ] && { col 140 '⚡' b; add "$R"; }
+
+# 第一行结束，下面的进度条放第二行
+line1=$s s=''
+
 # 当前时间：bash 5 用 $EPOCHSECONDS，bash 4.2+ 用 printf %(...)T，都不行（macOS 自带的 bash 3.2）才调 date
 now=${EPOCHSECONDS:-}
 [ -z "$now" ] && printf -v now '%(%s)T' -1 2>/dev/null
@@ -203,9 +225,4 @@ bar ctx "$p" 73; add "$R"
 bar 5h "$f" 179; x=$R; until_reset "$fr" m; add "$x$R"
 bar 7d "$w" 61; x=$R; until_reset "$wr" h; add "$x$R"
 
-[ -n "$acct" ] && { col 245 "$acct"; add "$R"; }
-
-# Code Mode 只显示一个图标，放在最后
-[ "$CLAUDE_CODE_EXPERIMENTAL_CODE_MODE" = 1 ] && { col 140 '⚡' b; add "$R"; }
-
-printf '%s' "$s"
+printf '%s\n%s' "$line1" "$s"
