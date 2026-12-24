@@ -201,16 +201,19 @@ pick up later changes.
 Start a new Claude Code session and it shows two lines:
 
 ```
-Fable 5.2 · my-project:main*↑1 · fix-login-bug · you@example.com
-ctx █▌          12% · 5h ▍           3% ↻2h13m · 7d ██▎         19% ↻3d4h
+Fable 5.2 high · my-project*↑1 · fix-login-bug · ctx █▌          12% · 5h ▍           3% ↻2h13m · 7d ██▎         19% ↻3d4h
+you@example.com · ⚡
 ```
 
-- **Model**, then **repository:branch** — the name of the git repository the
-  current directory belongs to, and its branch. After the branch: `*` when there
-  are uncommitted changes, `↑N` for commits not yet pushed and `↓N` for commits
-  not yet pulled (against the local copy of the upstream branch, i.e. as of the
-  last fetch/pull/push; no arrows when the branch has no upstream). Outside a
-  git repository, the current directory's name is shown.
+- **Model** and its reasoning effort (left out when the model has none), then
+  the **repository** — the name of the git repository the current directory
+  belongs to, followed by its state: `⎇` when it is not on the default branch
+  (`main`, `master` or what `origin/HEAD` points to; a detached HEAD counts
+  too), `*` when there are uncommitted changes,
+  `↑N` for commits not yet pushed and `↓N` for commits not yet pulled (against
+  the local copy of the upstream branch, i.e. as of the last fetch/pull/push; no
+  arrows when the branch has no upstream). The branch name is not shown. Outside
+  a git repository, the current directory's name is shown.
 - **Session name** — the name set with `--name` or `/rename`, otherwise the
   AI-generated session title; left out when there is neither (e.g. a new
   session). Cut to 30 columns with `…`.
@@ -234,7 +237,7 @@ ctx █▌          12% · 5h ▍           3% ↻2h13m · 7d ██▎         
   fresh install with no cache yet, or for API-key users who have no rate
   limits), its bar is empty and shows `?%` — ctx, 5h and 7d are always shown.
 - **Account** — the logged-in email, read locally from `~/.claude.json`
-- **⚡** — Code Mode, shown at the end of the first line and only when `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1` is set
+- **⚡** — Code Mode, shown at the end of the second line and only when `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1` is set
 - Each bar is 12 characters wide on a dark track; the last cell uses ⅛-block
   characters (`▏▎▍▌▋▊▉`), so a bar has 96 steps of about 1%. Any non-zero usage
   shows at least one step. A bar turns red at 85% or more.

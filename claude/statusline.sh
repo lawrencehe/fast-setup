@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Claude Code 状态栏，两行：
-#   第一行：模型 · 仓库名:分支↑↓（非 git 仓库为目录名） · 会话名 · 登录账号 · ⚡（Code Mode）
-#   第二行：上下文 · 5h/7d 额度（带重置倒计时）
+#   第一行：模型 推理强度 · 仓库名*↑↓（非 git 仓库为目录名） · 会话名 · 上下文 · 5h/7d 额度（带重置倒计时）
+#   第二行：登录账号 · ⚡（Code Mode）
 # stdin 是 Claude Code 传来的会话 JSON，输出两行文字。颜色用 256 色里偏柔和的色号。
 # 依赖：bash、jq、git。Linux 和 macOS 都能用。
 # 安装：curl -fsSL https://raw.githubusercontent.com/lawrencehe/fast-setup/main/install.sh | bash -s -- statusline
@@ -18,7 +18,7 @@ command -v jq >/dev/null 2>&1 || { printf 'statusline: jq missing'; exit 0; }
 # 一次 jq 读出全部字段：stdin 的会话 JSON + ~/.claude.json 里的登录账号
 # （oauthAccount 是非公开接口，以后可能变）。字段用 \x1f 分隔，空字段也能保留。
 src=(-); [ -r "$HOME/.claude.json" ] && src+=("$HOME/.claude.json")
-IFS=$'\x1f' read -r m mid d p f fr w wr acct sn < <(jq -nr '
+IFS=$'\x1f' read -r m mid d p f fr w wr acct sn ef < <(jq -nr '
   # 会话名截断到 $n 列（中日韩文字、emoji 按 2 列算），超出的末尾加 …；顺便去掉控制字符
   def cw: if . >= 4352 and (. < 8192 or . >= 11904) then 2 else 1 end;
   def clip($n): (explode | map(select(. >= 32 and (. < 127 or . > 159)))) as $c
@@ -35,7 +35,8 @@ IFS=$'\x1f' read -r m mid d p f fr w wr acct sn < <(jq -nr '
      $s.rate_limits.five_hour.used_percentage, $s.rate_limits.five_hour.resets_at,
      $s.rate_limits.seven_day.used_percentage, $s.rate_limits.seven_day.resets_at,
      ($c.oauthAccount.emailAddress? // null),
-     ($s.session_name | if type == "string" then clip(30) else null end)]
+     ($s.session_name | if type == "string" then clip(30) else null end),
+     $s.effort.level?]
   | map(if . == null then "" else tostring end) | join("\u001f")' "${src[@]}" 2>/dev/null)
 
 SEP=$' \033[2m·\033[0m '
@@ -79,6 +80,7 @@ bar() {
 }
 
 # 模型：Opus 绿、Fable 橙、Sonnet 淡紫蓝、Haiku 淡紫红，其它灰
+# 后面跟推理强度（low/medium/high/xhigh/max），同色不加粗；模型不支持时没有这个字段，不显示
 if [ -n "$m" ]; then
   shopt -s nocasematch
   case "$m $mid" in
@@ -89,12 +91,14 @@ if [ -n "$m" ]; then
     *)        mc=250 ;;
   esac
   shopt -u nocasematch
-  col "$mc" "$m" b; add "$R"
+  col "$mc" "$m" b; x=$R
+  [ -n "$ef" ] && { col "$mc" "$ef"; x+=" $R"; }
+  add "$x"
 fi
 
-# 位置：在 git 仓库里显示 "仓库名:分支"，仓库名取当前目录所属仓库的顶层目录名。
-#   分支后：* 有未提交的改动；↑N 本地有 N 个提交没 push；↓N 远程有 N 个提交没 pull
-#   （按本地记录的远程分支算，不联网）。没有上游分支时不显示箭头；detached HEAD 时只显示仓库名。
+# 位置：在 git 仓库里显示仓库名和状态（不显示分支名），仓库名取当前目录所属仓库的顶层目录名。
+#   仓库名后：⎇ 不在默认分支上（含 detached HEAD）；* 有未提交的改动；↑N 本地有 N 个提交没 push；↓N 远程有 N 个提交没 pull
+#   （按本地记录的远程分支算，不联网）。没有上游分支或 detached HEAD 时不显示箭头。
 # 不在 git 仓库里（或 git 读不了这个仓库）显示当前目录名。
 # 仓库顶层由 bash 自己向上找 .git（目录或文件，后者是 worktree / submodule），不用另起 git 进程；
 # 找到了才运行一次 git status，不在仓库里则一次 git 都不调用。
@@ -118,15 +122,19 @@ fi
 if [ -n "$head" ]; then
   name=${top%/}; name=${name##*/}
   col 67 "${name:-/}"; loc=$R
-  if [ "$head" != '(detached)' ]; then
-    b=$head$dirty
-    if [ -n "$ab" ]; then   # "+2 -1"
-      ahead=${ab%% *}; ahead=${ahead#+}; behind=${ab##*-}
-      [ "${ahead:-0}" -gt 0 ] 2>/dev/null && b+="↑$ahead"
-      [ "${behind:-0}" -gt 0 ] 2>/dev/null && b+="↓$behind"
-    fi
-    col 144 "$b"; loc+=$'\033[2m:\033[0m'$R
+  # 默认分支：远程记录的（origin/HEAD，clone 时写入），读不到就认 main / master
+  def=''
+  [ -r "$top/.git/refs/remotes/origin/HEAD" ] && read -r def <"$top/.git/refs/remotes/origin/HEAD"
+  def=${def#ref: refs/remotes/origin/}
+  st=''
+  case $head in "$def"|main|master) ;; *) st='⎇' ;; esac
+  st+=$dirty
+  if [ -n "$ab" ]; then   # "+2 -1"
+    ahead=${ab%% *}; ahead=${ahead#+}; behind=${ab##*-}
+    [ "${ahead:-0}" -gt 0 ] 2>/dev/null && st+="↑$ahead"
+    [ "${behind:-0}" -gt 0 ] 2>/dev/null && st+="↓$behind"
   fi
+  [ -n "$st" ] && { col 144 "$st"; loc+=$R; }
   add "$loc"
 else
   name=${d%/}; name=${name##*/}
@@ -135,14 +143,6 @@ fi
 
 # 会话名：--name 或 /rename 设的名字，没有时是 AI 生成的标题；都没有（如刚开的会话）就不显示
 [ -n "$sn" ] && { col 175 "$sn"; add "$R"; }
-
-[ -n "$acct" ] && { col 245 "$acct"; add "$R"; }
-
-# Code Mode 只显示一个图标，放在第一行最后
-[ "$CLAUDE_CODE_EXPERIMENTAL_CODE_MODE" = 1 ] && { col 140 '⚡' b; add "$R"; }
-
-# 第一行结束，下面的进度条放第二行
-line1=$s s=''
 
 # 当前时间：bash 5 用 $EPOCHSECONDS，bash 4.2+ 用 printf %(...)T，都不行（macOS 自带的 bash 3.2）才调 date
 now=${EPOCHSECONDS:-}
@@ -225,4 +225,9 @@ bar ctx "$p" 73; add "$R"
 bar 5h "$f" 179; x=$R; until_reset "$fr" m; add "$x$R"
 bar 7d "$w" 61; x=$R; until_reset "$wr" h; add "$x$R"
 
-printf '%s\n%s' "$line1" "$s"
+# 第一行结束，下面是第二行：账号、Code Mode（只显示一个图标）；两个都没有时只输出一行
+line1=$s s=''
+[ -n "$acct" ] && { col 245 "$acct"; add "$R"; }
+[ "$CLAUDE_CODE_EXPERIMENTAL_CODE_MODE" = 1 ] && { col 140 '⚡' b; add "$R"; }
+
+printf '%s' "$line1${s:+$'\n'$s}"
