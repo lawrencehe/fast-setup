@@ -71,6 +71,8 @@ def render(state):
         model_name += " " + model["reasoning_level"]
     cwd = thread.get("workspace", {}).get("cwd")
     name = " ".join((thread.get("name") or "").split()) or "未命名"
+    if len(name) > 30:
+        name = name[:27] + "..."
     identity = row(
         text(model_name, "status-model"),
         text(" · "),

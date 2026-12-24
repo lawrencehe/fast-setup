@@ -182,6 +182,7 @@ The footer separates fields with ` · `. It shows the model and reasoning level
 (when available), Git root folder and thread name, followed by
 context, five-hour and weekly usage bars with a dark gray background.
 Outside Git it shows the current folder. Unnamed threads show `未命名`.
+Thread names longer than 30 characters display as the first 27 characters followed by `...`.
 
 ### Claude Code status line
 
